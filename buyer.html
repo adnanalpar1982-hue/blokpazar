@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>blokpazar | Global Tüketici Portalı</title>
+        <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Plus Jakarta Sans', sans-serif; }
+        .hero-banner { background:linear-gradient(135deg, rgba(255,107,53,0.18) 0%, rgba(15,23,42,0.95) 60%, rgba(16,185,129,0.15) 100%); border:1px solid rgba(255,107,53,0.3); border-radius:16px; padding:28px; margin-bottom:25px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; box-shadow:0 12px 35px rgba(0,0,0,0.4); }
+        .hero-title { font-size:24px; font-weight:800; color:white; line-height:1.3; margin-bottom:8px; }
+        .hero-title span { color:#ff6b35; }
+        .hero-badges { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+        .h-badge { background:rgba(15,23,42,0.8); border:1px solid #334155; padding:6px 12px; border-radius:20px; font-size:11px; font-weight:600; color:#e2e8f0; }
+        body { background:#0a0f24; color:#e2e8f0; padding:20px; }
+        header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; padding-bottom:15px; margin-bottom:25px; }
+        h1 { color:#ff6b35; font-size:26px; font-weight:800; text-transform:uppercase; }
+        h1 span { color:#ffffff; font-size:14px; font-weight:400; margin-left:8px; opacity:0.7; }
+        h2 { font-size:14px; margin-bottom:15px; color:#ff6b35; border-left:4px solid #ff6b35; padding-left:10px; font-weight:700; }
+        .market-layout { display:grid; grid-template-columns:2fr 1fr; gap:25px; }
+        .card { background:rgba(30, 41, 59, 0.4); padding:20px; border-radius:12px; margin-bottom:20px; border:1px solid rgba(255,255,255,0.05); }
+        .form-group { margin-bottom:12px; }
+        label { display:block; margin-bottom:5px; color:#94a3b8; font-size:11px; font-weight:700; text-transform:uppercase; }
+        input, select { width:100%; padding:10px; background:#0f172a; border:1px solid #334155; color:white; border-radius:6px; font-size:13px; }
+        button { width:100%; padding:12px; background:#ff6b35; border:none; color:white; font-weight:bold; cursor:pointer; border-radius:6px; font-size:13px; text-transform:uppercase; }
+        button:hover { background:#e85d04; }
+        table { width:100%; border-collapse:collapse; text-align:left; margin-top:10px; }
+        th, td { padding:12px; border-bottom:1px solid #334155; font-size:12px; }
+        th { background:#0f172a; color:#94a3b8; font-weight:700; text-transform:uppercase; }
+        .market-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:15px; }
+        .product-card { background:rgba(30, 41, 59, 0.6); border:1px solid #334155; padding:15px; border-radius:12px; display:flex; flex-direction:column; justify-content:space-between; transition:0.2s; }
+        .product-card:hover { border-color:#ff6b35; }
+        .status { padding:3px 8px; border-radius:20px; font-size:10px; font-weight:bold; background:#10b981; color:#0a0f24; }
+        .hidden { display:none !important; }
+        .coupon-strip { display:flex; gap:8px; margin-top:10px; margin-bottom:15px; }
+        .loyalty-card { background:linear-gradient(135deg, #1e1b4b 0%, #311042 100%); border:1px solid rgba(255,107,53,0.2); padding:12px; border-radius:8px; font-size:12px; margin-bottom:15px; }
+        .global-select { padding:4px 8px; font-size:11px; font-weight:bold; background:#1e293b; border:1px solid #334155; color:white; border-radius:20px; width:auto; cursor:pointer; }
+        .wheel-box { text-align:center; padding:15px; background:#0f172a; border-radius:10px; border:1px dashed #ff6b35; margin-top:15px; }
+        .wheel-circle { width:100px; height:100px; margin:10px auto; border-radius:50%; border:4px solid #ff6b35; background:conic-gradient(#ff6b35 0deg 90deg, #10b981 90deg 180deg, #3b82f6 180deg 270deg, #8b5cf6 270deg 360deg); transition:transform 3s cubic-bezier(0.1, 0.7, 0.1, 1); display:flex; align-items:center; justify-content:center; font-size:22px; }
+        
+        /* 🔍 ÜRÜN DETAY MODAL PENCERESİ */
+        .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:1000; }
+        .modal-box { background:#0f172a; border:1px solid #ff6b35; padding:25px; border-radius:14px; max-width:420px; width:90%; text-align:center; position:relative; }
+                /* 🎨 MODERN VİTRİN & FİLTRE ARAYÜZÜ */
+        .filter-bar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; background:rgba(15, 23, 42, 0.8); padding:12px; border-radius:10px; border:1px solid #1e293b; align-items:center; }
+        .search-box { flex:2; min-width:180px; padding:9px 12px; background:#0a0f24; border:1px solid #334155; color:white; border-radius:8px; font-size:13px; }
+        .cat-pill { padding:8px 14px; background:#1e293b; border:1px solid #334155; color:#94a3b8; border-radius:20px; font-size:11px; font-weight:bold; cursor:pointer; width:auto; text-transform:none; transition:0.2s; }
+        .cat-pill:hover, .cat-pill.active { background:#ff6b35; color:white; border-color:#ff6b35; }
+        .modern-card { background:linear-gradient(145deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.9) 100%); border:1px solid #334155; padding:16px; border-radius:14px; display:flex; flex-direction:column; justify-content:space-between; transition:0.25s; box-shadow:0 4px 15px rgba(0,0,0,0.2); }
+        .modern-card:hover { transform:translateY(-4px); border-color:#ff6b35; box-shadow:0 10px 25px rgba(255,107,53,0.15); }
+        .badge-cat { display:inline-block; background:rgba(255,107,53,0.15); color:#ff6b35; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700; margin-bottom:8px; width:fit-content; }
+            @media (max-width: 768px) {
+            .market-layout { grid-template-columns: 1fr; }
+            header { flex-direction: column; gap: 10px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 id="lbl-header-title">blokpazar <span>Premium Consumer Vitrini</span></h1>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <select class="global-select" id="langSelect" onchange="switchLanguage()"><option value="tr">🇹🇷 TR</option><option value="en">🇺🇸 EN</option></select>
+            <select class="global-select" id="currencySelect" onchange="switchCurrency()"><option value="TRY">blTRY (TL)</option><option value="USD">USD ($)</option></select>
+            <div style="background:#10b981;color:#0a0f24;padding:10px 16px;border-radius:30px;font-weight:bold;font-size:14px;" id="cartTotalBadge">Sepetim: 0 TL</div>
+        <a href="index.html" style="background:#ff6b35; color:white; padding:10px 16px; border-radius:30px; font-weight:bold; font-size:12px; text-decoration:none;">👨‍💼 Satıcı Paneline Geç</a>
+        </div>
+    </header>
+    <!-- 🔍 ÜRÜN DETAY MODAL PENCERESİ -->
+    <div id="productModal" class="modal-overlay hidden" onclick="closeProductModal(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <button onclick="closeModalDirect()" style="position:absolute; top:10px; right:10px; width:auto; padding:4px 10px; background:#ef4444; font-size:11px;">✕ Kapat</button>
+            <div id="modalImgArea" style="margin:15px 0;"></div>
+            <h3 id="modalTitle" style="color:white; font-size:18px; margin-bottom:8px;">Ürün Adı</h3>
+            <p id="modalSpecs" style="color:#94a3b8; font-size:12px; margin-bottom:12px; line-height:1.5;">Özellikler</p>
+            <div id="modalPrice" style="color:#ff6b35; font-size:20px; font-weight:800; margin-bottom:15px;">0 TL</div>
+            <button id="modalAddBtn" style="background:#10b981; color:#0a0f24;">🛒 Sepete Ekle</button>
+        </div>
+    </div>
+    <section class="hero-banner">
+        <div style="max-width:650px;">
+            <div style="font-size:11px; font-weight:800; color:#10b981; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">🚀 YENİ NESİL MERKEZİYETSİZ TİCARET</div>
+            <h2 class="hero-title" style="border:none; padding:0;">Türkiye'nin İlk <span>%0 Komisyonlu</span> & Escrow Korumalı Pazaryeri</h2>
+            <p style="font-size:13px; color:#94a3b8; line-height:1.5;">Aracı komisyonları olmadan doğrudan üreticiden alışveriş yapın. Ödemeniz siz ürünü onaylayana kadar akıllı havuzda güvende kalır.</p>
+            <div class="hero-badges">
+                <span class="h-badge">🛡️ %100 Escrow Güvencesi</span>
+                <span class="h-badge">⚡ FAST ile %0 Komisyon</span>
+                <span class="h-badge">🪙 Her Siparişte PAZAR Ödülü</span>
+            </div>
+        </div>
+        <div style="background:rgba(15,23,42,0.85); border:1px solid #334155; padding:18px; border-radius:14px; text-align:center; min-width:190px;">
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">AKTİF SADAKAT ÖDÜLÜ</div>
+            <div style="font-size:22px; font-weight:800; color:#ff6b35;">+%5 PAZAR</div>
+            <div style="font-size:10px; color:#10b981; margin-top:4px;">● Web3 Ekosistemi Aktif</div>
+        </div>
+    </section>
+    <div class="market-layout">
+        <div>
+            <div id="buyer-auth-card" class="card" style="max-width:450px; margin:40px auto; text-align:center; padding:35px;">
+                <div style="font-size:40px;margin-bottom:15px;">📱</div>
+                <h2 id="lbl-login-title">Müşteri Biyometrik Kimlik Doğrulama</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; text-align:left;">
+                    <div class="form-group"><label>E-mail</label><input type="email" id="bEmail" value="tuketici@blokpazar.com"></div>
+                    <div class="form-group"><label id="lbl-phone">Cep Telefonu</label><input type="text" id="bPhone" value="05321234567"></div>
+                </div>
+                <div class="form-group" style="text-align:left;"><label id="lbl-tckn">T.C. Kimlik No</label><input type="text" id="bTckn" value="12345678901"></div>
+                <button id="btn-login" onclick="handleBuyerBiometricLogin()" style="background:#10b981;color:#0a0f24;">☝️ FaceID / TouchID Giriş Yap</button>
+            </div>
+
+            <div id="buyer-market-div" class="hidden">
+                                <div class="filter-bar">
+                    <input type="text" id="searchInput" class="search-box" onkeyup="renderAll()" placeholder="🔍 Ürün adı veya barkod ara...">
+                    <button class="cat-pill active" id="cat-all" onclick="setCategoryFilter('all')">Tümü</button>
+                    <button class="cat-pill" id="cat-elek" onclick="setCategoryFilter('Elektronik')">⌚ Elektronik</button>
+                    <button class="cat-pill" id="cat-giyim" onclick="setCategoryFilter('Giyim')">👕 Giyim & Tekstil</button>
+                </div>
+                <h2 id="lbl-catalog-title">🛍️ Öne Çıkan Ürünler Kataloğu</h2>
+                <div class="market-grid" id="marketGrid" style="margin-bottom:30px;"></div>
+                <h2 id="lbl-orders-title">📦 Siparişlerim & Güvence Havuzu (Escrow)</h2>
+                <div class="card">
+                    <table>
+                        <thead><tr><th id="th-order">Sipariş</th><th id="th-product">Ürün</th><th id="th-total">Tutar</th><th id="th-logistics">Durum</th></tr></thead>
+                        <tbody id="orderTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="height:fit-content;">
+            <h2 id="lbl-cart-title">Alışveriş Sepetim</h2>
+            <div id="cartItems" style="margin:15px 0; font-size:13px; color:#94a3b8;"><p>Sepetiniz boş.</p></div>
+            
+            <div id="loyalty-card-div" class="hidden loyalty-card">
+                <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:5px;">
+                    <span id="lbl-loyalty-title">💳 PAZAR Sadakat Kartı</span>
+                    <span style="color:#ff6b35;" id="pazar-wallet-text">0.00 PAZAR</span>
+                </div>
+                <div class="wheel-box">
+                    <div style="font-size:11px; font-weight:bold; color:#10b981;" id="lbl-wheel-title">🎡 Şans Çarkı (Ücretsiz PAZAR Kazan)</div>
+                    <div class="wheel-circle" id="wheelCircle">🪙</div>
+                    <button id="btn-spin" onclick="spinLoyaltyWheel()" style="padding:8px; font-size:11px; background:#8b5cf6;">Çarkı Çevir (+Token)</button>
+                                        <button onclick="redeemPazarForDiscount()" style="padding:7px; font-size:11px; background:#10b981; color:#0a0f24; margin-top:6px;">🎟️ 50 PAZAR Harca = %20 İndirim</button>
+                </div>
+            </div>
+
+            <div id="coupon-div" class="hidden">
+                <label id="lbl-coupon-input">İndirim Kuponu / PAZAR Kodu</label>
+                <div class="coupon-strip">
+                    <input type="text" id="couponInput" placeholder="Örn: BLOKPAZAR2026" style="flex:2; padding:6px;">
+                    <button id="btn-coupon" onclick="applyDiscountCoupon()" style="flex:1; padding:6px; font-size:11px; background:#3b82f6;">Uygula</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="margin-bottom:8px;">Yasal Ödeme Yöntemi Seçin</label>
+                <div style="display:flex; gap:8px;">
+                    <div id="pay-fast" onclick="selectPayMethod('fast')" style="flex:1; padding:10px; background:rgba(16,185,129,0.15); border:1px solid #10b981; border-radius:6px; cursor:pointer; text-align:center; font-size:11px; font-weight:bold; color:#10b981;">
+                        🏦 FAST / Havale<br><span style="font-size:10px; opacity:0.8;">%0 Komisyon</span>
+                    </div>
+                    <div id="pay-card" onclick="selectPayMethod('card')" style="flex:1; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:6px; cursor:pointer; text-align:center; font-size:11px; font-weight:bold; color:#94a3b8;">
+                        💳 Kredi Kartı<br><span style="font-size:10px; opacity:0.8;">+%3.5 Banka POS</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="border-top:2px solid #334155; padding-top:12px; font-weight:800; font-size:16px; margin-bottom:20px; color:#ff6b35;" id="totalPriceText">Toplam: 0 TL</div>
+            <button id="checkoutBtn" onclick="handleCheckout()" disabled style="background:#334155;cursor:not-allowed;">Ödemeyi Tamamla</button>
+        </div>
+    </div>
+    <script>
+        let products = []; let cart = []; let orders = []; let buyerProfile = null;
+        let fin = {avail:0,locked:0,pending:0}; let pazarWallet = 0; let activeDiscount = 0;
+        let currentLang = 'tr'; let currentCurrency = 'TRY'; const exchangeRate = 34.20;
+        let currentRotation = 0; let activePayMethod = 'fast';
+                let activeCategory = 'all';
+
+        function setCategoryFilter(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+            if (cat === 'all') document.getElementById('cat-all').classList.add('active');
+            else if (cat === 'Elektronik') document.getElementById('cat-elek').classList.add('active');
+            else if (cat === 'Giyim') document.getElementById('cat-giyim').classList.add('active');
+            renderAll();
+        }
+
+        const buyerDictionary = {
+            tr: { header: "blokpazar <span>Premium Consumer Vitrini</span>", loginT: "Müşteri Biyometrik Kimlik Doğrulama", phone: "Cep Telefonu", tckn: "T.C. Kimlik No", loginB: "☝️ FaceID / TouchID Giriş Yap", catalog: "🛍️ Öne Çıkan Ürünler Kataloğu", ordersT: "📦 Siparişlerim & Güvence Havuzu (Escrow)", cartT: "Alışveriş Sepetim", loyaltyT: "💳 PAZAR Sadakat Kartı", wheelT: "🎡 Şans Çarkı (Ücretsiz PAZAR Kazan)", spinB: "Çarkı Çevir (+Token)", couponL: "İndirim Kuponu", couponB: "Uygula", thOrd: "Sipariş", thProd: "Ürün", thTot: "Tutar", thLog: "Durum" },
+            en: { header: "blokpazar <span>Premium Consumer Portal</span>", loginT: "Customer Biometric Authentication", phone: "Mobile Phone", tckn: "National ID", loginB: "☝️ Secure Biometric Login", catalog: "🛍️ Featured Product Catalog", ordersT: "📦 My Orders & Escrow Clearing Ledger", cartT: "My Shopping Cart", loyaltyT: "💳 PAZAR Loyalty Card", wheelT: "🎡 Lucky Wheel (Win Free PAZAR)", spinB: "Spin Wheel (+Token)", couponL: "Promo Coupon", couponB: "Apply", thOrd: "Order ID", thProd: "Product", thTot: "Amount", thLog: "Status" }
+        };
+
+        window.onload = function() {
+            if(localStorage.getItem('bp_buyer_pazar')) pazarWallet = parseFloat(localStorage.getItem('bp_buyer_pazar'));
+            loadFromBridge();
+            window.addEventListener('storage', function() { loadFromBridge(); });
+        };
+
+        function loadFromBridge() {
+            products = JSON.parse(localStorage.getItem('bp_products')) || [];
+            orders = JSON.parse(localStorage.getItem('bp_orders')) || [];
+            fin = JSON.parse(localStorage.getItem('bp_fin')) || {avail:0,locked:0,pending:0};
+            renderAll();
+        }
+
+        function switchLanguage() {
+            currentLang = document.getElementById('langSelect').value; const t = buyerDictionary[currentLang];
+            document.getElementById('lbl-header-title').innerHTML = t.header; document.getElementById('lbl-login-title').innerText = t.loginT;
+            document.getElementById('lbl-phone').innerText = t.phone; document.getElementById('lbl-tckn').innerText = t.tckn;
+            document.getElementById('btn-login').innerText = t.loginB;
+            document.getElementById('lbl-catalog-title').innerText = t.catalog; document.getElementById('lbl-orders-title').innerText = t.ordersT;
+            document.getElementById('lbl-cart-title').innerText = t.cartT; document.getElementById('lbl-loyalty-title').innerText = t.loyaltyT;
+            document.getElementById('lbl-wheel-title').innerText = t.wheelT; document.getElementById('btn-spin').innerText = t.spinB;
+            document.getElementById('lbl-coupon-input').innerText = t.couponL; document.getElementById('btn-coupon').innerText = t.couponB;
+            document.getElementById('th-order').innerText = t.thOrd; document.getElementById('th-product').innerText = t.thProd;
+            document.getElementById('th-total').innerText = t.thTot; document.getElementById('th-logistics').innerText = t.thLog;
+            renderAll();
+        }
+
+        function switchCurrency() { currentCurrency = document.getElementById('currencySelect').value; renderAll(); }
+        function formatVal(v) { if(currentCurrency === 'USD') return "$" + (v / exchangeRate).toFixed(2); return Number(v).toFixed(2).replace('.00', '') + " TL"; }
+
+        function selectPayMethod(method) {
+            activePayMethod = method;
+            const fastBox = document.getElementById('pay-fast');
+            const cardBox = document.getElementById('pay-card');
+            if(method === 'fast') {
+                fastBox.style.background = 'rgba(16,185,129,0.15)'; fastBox.style.borderColor = '#10b981'; fastBox.style.color = '#10b981';
+                cardBox.style.background = '#0f172a'; cardBox.style.borderColor = '#334155'; cardBox.style.color = '#94a3b8';
+            } else {
+                cardBox.style.background = 'rgba(255,107,53,0.15)'; cardBox.style.borderColor = '#ff6b35'; cardBox.style.color = '#ff6b35';
+                fastBox.style.background = '#0f172a'; fastBox.style.borderColor = '#334155'; fastBox.style.color = '#94a3b8';
+            }
+            renderCart();
+        }
+
+        function spinLoyaltyWheel() {
+            const btn = document.getElementById('btn-spin');
+            const wheel = document.getElementById('wheelCircle');
+            btn.disabled = true;
+            const rewards = new Array(5, 10, 25, 50);
+            const won = rewards[Math.floor(Math.random() * rewards.length)];
+            currentRotation += 1440 + Math.floor(Math.random() * 360);
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+            setTimeout(() => {
+                pazarWallet += won;
+                localStorage.setItem('bp_buyer_pazar', pazarWallet);
+                renderAll();
+                alert(currentLang === 'tr' ? `Tebrikler! ${won} PAZAR Token kazandınız!` : `Congrats! You won ${won} PAZAR Tokens!`);
+                btn.disabled = false;
+            }, 3100);
+        }
+        function handleBuyerBiometricLogin() {
+            sessionStorage.setItem('buyer_logged', 'true'); buyerProfile = { active: true };
+            document.getElementById('buyer-auth-card').classList.add('hidden');
+            document.getElementById('buyer-market-div').classList.remove('hidden');
+            document.getElementById('loyalty-card-div').classList.remove('hidden');
+            document.getElementById('coupon-div').classList.remove('hidden');
+            loadFromBridge();
+        }
+
+        // 🔍 ÜRÜN DETAY PENCERESİ AÇMA / KAPAMA
+        function openProductModal(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('modalTitle').innerText = p.name;
+            document.getElementById('modalSpecs').innerHTML = `<b>Kategori:</b> ${p.category || 'Genel Ürün'}<br><b>Barkod (EAN):</b> ${p.barcode || '869000000'}<br><b>Mevcut Stok:</b> ${p.stock || 50} Adet<br><b>Güvence:</b> %100 blokpazar Escrow Korumalı`;
+            document.getElementById('modalPrice').innerText = formatVal(p.price);
+            document.getElementById('modalImgArea').innerHTML = p.image ? `<img src="${p.image}" style="max-height:180px; max-width:100%; object-fit:contain; border-radius:8px;">` : `<div style="font-size:50px;">📦</div>`;
+            document.getElementById('modalAddBtn').onclick = function() { addToCart(p.id); closeModalDirect(); };
+            document.getElementById('productModal').classList.remove('hidden');
+        }
+        function closeProductModal(e) { if(e.target.id === 'productModal') closeModalDirect(); }
+        function closeModalDirect() { document.getElementById('productModal').classList.add('hidden'); }
+
+        // 🛒 SEPETE EKLEME VE SEPETTEN SİLME
+        function addToCart(id) {
+            const p = products.find(x => x.id === id);
+            if(p) { cart.push(p); renderAll(); }
+        }
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            renderAll();
+        }
+        function applyDiscountCoupon() {
+            if(document.getElementById('couponInput').value.trim() === 'BLOKPAZAR2026') {
+                activeDiscount = 0.20; renderCart(); alert('Kupon Başarılı! %20 İndirim Uygulandı.');
+            } else { alert('Geçersiz kupon kodu!'); }
+        }
+
+        function renderCart() {
+            const c = document.getElementById('cartItems'); const t = document.getElementById('totalPriceText');
+            const b = document.getElementById('cartTotalBadge'); const btn = document.getElementById('checkoutBtn');
+            c.innerHTML = ''; let tot = 0;
+            if(cart.length === 0) {
+                c.innerHTML = '<p>Sepetiniz boş.</p>'; btn.disabled = true; btn.style.background = '#334155'; btn.style.cursor = 'not-allowed';
+            } else {
+                cart.forEach((x, idx) => {
+                    tot += Number(x.price) || 0;
+                    c.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:8px; border-radius:6px; margin-bottom:6px; border:1px solid #1e293b;">
+                        <span>📍 ${x.name} - <b>${formatVal(x.price)}</b></span>
+                        <button onclick="removeFromCart(${idx})" style="width:auto; padding:2px 6px; background:#ef4444; font-size:10px; border-radius:4px;">✕</button>
+                    </div>`;
+                });
+                btn.disabled = false; btn.style.background = '#ff6b35'; btn.style.cursor = 'pointer';
+            }
+            if(activeDiscount > 0) tot = tot * 0.80;
+            if(activePayMethod === 'card') tot = tot * 1.035;
+            t.innerText = (currentLang === 'tr' ? 'Toplam: ' : 'Total: ') + formatVal(tot);
+            b.innerText = (currentLang === 'tr' ? 'Sepetim: ' : 'Cart: ') + formatVal(tot);
+        }
+
+         function handleCheckout() {
+            let orderSum = 0;
+            cart.forEach(x => {
+                let priceVal = Number(x.price) || 0;
+                const prodInDb = products.find(p => p.id === x.id);
+                if (prodInDb && prodInDb.stock > 0) {
+                    prodInDb.stock -= 1;
+                }
+                orders.push({ id: Date.now() + Math.random(), productId: x.id, productName: x.name, amount: priceVal, status: '📦 Kargoda' });
+                orderSum += priceVal;
+                pazarWallet += 10;
+            });
+            fin.pending += orderSum;
+            cart = []; activeDiscount = 0;
+            localStorage.setItem('bp_products', JSON.stringify(products));
+            localStorage.setItem('bp_orders', JSON.stringify(orders));
+            localStorage.setItem('bp_fin', JSON.stringify(fin));
+            localStorage.setItem('bp_buyer_pazar', pazarWallet);
+            renderAll();
+            alert('Ödeme Alındı! Stok güncellendi ve siparişiniz Güvence Havuzuna (Escrow) alındı.');
+        }
+
+        function renderAll() {
+            const grid = document.getElementById('marketGrid'); grid.innerHTML = '';
+            const searchTerm = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            
+            const filtered = products.filter(p => {
+                const matchSearch = p.name.toLowerCase().includes(searchTerm) || (p.barcode && p.barcode.includes(searchTerm));
+                const matchCat = activeCategory === 'all' || (p.category && p.category.includes(activeCategory));
+                return matchSearch && matchCat;
+            });
+
+            if(filtered.length === 0) { grid.innerHTML = '<p style="color:#94a3b8; padding:10px;">Aramanıza veya seçtiğiniz kategoriye uygun ürün bulunamadı.</p>'; }
+            filtered.forEach(p => {
+                let imgHtml = p.image ? `<img src="${p.image}" onclick="openProductModal(${p.id})" style="width:100%; height:120px; object-fit:contain; border-radius:8px; margin-bottom:10px; background:#0a0f24; padding:6px; cursor:pointer;">` : `<div onclick="openProductModal(${p.id})" style="font-size:28px; margin-bottom:10px; padding:25px 0; text-align:center; background:#0a0f24; border-radius:8px; cursor:pointer;">📦</div>`;
+                grid.innerHTML += `<div class="modern-card">
+                    <div>
+                        <span class="badge-cat">${p.category || 'Genel Ürün'}</span>
+                        ${imgHtml}
+                        <div onclick="openProductModal(${p.id})" style="font-weight:700; font-size:14px; color:white; cursor:pointer; line-height:1.3;">${p.name}</div>
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0;">
+                            <span style="color:#ff6b35; font-size:17px; font-weight:800;">${formatVal(p.price)}</span>
+                            <span style="font-size:10px; color:${p.stock > 0 ? '#10b981' : '#ef4444'}; font-weight:bold;">${p.stock > 0 ? 'Stok: ' + p.stock : 'Stok Yok'}</span>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button onclick="openProductModal(${p.id})" style="flex:1; padding:7px; font-size:11px; background:#1e293b; border:1px solid #334155;">🔍 İncele</button>
+                            ${p.stock > 0 
+                                ? `<button onclick="addToCart(${p.id})" style="flex:1.5; padding:7px; font-size:11px;">${currentLang==='tr'?'🛒 Sepete Ekle':'🛒 Add'}</button>` 
+                                : `<button disabled style="flex:1.5; padding:7px; font-size:11px; background:#334155; color:#ef4444; cursor:not-allowed;">🚫 Tükendi</button>`}
+                        </div>
+                    </div>
+                </div>`;
+            });
+            renderCart();
+            const tbody = document.getElementById('orderTableBody'); tbody.innerHTML = '';
+            document.getElementById('pazar-wallet-text').innerText = pazarWallet.toFixed(2) + " PAZAR";
+            if(orders.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Sipariş Yok.</td></tr>'; return; }
+            orders.forEach(o => {
+                let actionBtns = '';
+                if (o.status === '📦 Kargoda') {
+                    actionBtns = `
+                        <div style="margin-top:6px; display:flex; gap:4px;">
+                            <button onclick="confirmDelivery(${o.id})" style="padding:4px 8px; font-size:10px; background:#10b981; color:#0a0f24; width:auto;">👍 Teslim Aldım</button>
+                            <button onclick="requestRefund(${o.id})" style="padding:4px 8px; font-size:10px; background:#ef4444; width:auto;">🚨 İade Aç</button>
+                        </div>`;
+                }
+                tbody.innerHTML += `<tr><td>#S-${Math.floor(o.id/100000000)}</td><td><b>${o.productName}</b></td><td><b>${formatVal(o.amount)}</b></td><td><span class="status">${o.status}</span>${actionBtns}</td></tr>`;
+            });
+        }
+
+        function confirmDelivery(orderId) {
+            const o = orders.find(x => x.id === orderId); if(!o) return;
+            o.status = '✅ Teslim Edildi';
+            if (fin.pending >= o.amount) {
+                fin.pending -= o.amount;
+                fin.avail += o.amount;
+            }
+            localStorage.setItem('bp_orders', JSON.stringify(orders));
+            localStorage.setItem('bp_fin', JSON.stringify(fin));
+            renderAll();
+            alert('Teslimat onaylandı! Ödeme güvence havuzundan (Escrow) satıcının çekilebilir bakiyesine aktarıldı.');
+        }
+
+        function requestRefund(orderId) {
+            const o = orders.find(x => x.id === orderId); if(!o) return;
+            if (!confirm('Bu sipariş için iade talebi başlatılsın mı?')) return;
+            o.status = '❌ İade Edildi';
+                        const prodInDb = products.find(p => p.id === o.productId || p.name === o.productName);
+            if (prodInDb) {
+                prodInDb.stock += 1;
+                localStorage.setItem('bp_products', JSON.stringify(products));
+            }
+            if (fin.pending >= o.amount) {
+                fin.pending -= o.amount;
+                alert('İade onaylandı! Tutar doğrudan kargo güvence havuzundan hesabınıza iade edildi.');
+            } else if (fin.locked >= o.amount) {
+                fin.locked -= o.amount;
+                alert('Satıcı erken çekim yaptığı için iade tutarı satıcının %30 İade Teminatından (Kilitli Bakiye) kesilerek hesabınıza aktarıldı!');
+            } else {
+                fin.avail = Math.max(0, fin.avail - o.amount);
+                alert('İade onaylandı! Tutar satıcının mevcut bakiyesinden mahsup edilerek tarafınıza iade edildi.');
+            }
+            localStorage.setItem('bp_orders', JSON.stringify(orders));
+            localStorage.setItem('bp_fin', JSON.stringify(fin));
+            renderAll();
+
+        }
+                function redeemPazarForDiscount() {
+            if (pazarWallet < 50) {
+                alert('İndirim kuponu üretmek için en az 50 PAZAR Token gereklidir! (Şans çarkını çevirerek kazanabilirsiniz)');
+                return;
+            }
+            if (activeDiscount > 0) {
+                alert('Sepetinizde zaten aktif bir %20 indirim bulunuyor!');
+                return;
+            }
+            pazarWallet -= 50;
+            activeDiscount = 0.20;
+            localStorage.setItem('bp_buyer_pazar', pazarWallet);
+            renderAll();
+            alert('Tebrikler! 50 PAZAR Token kullanıldı ve sepetinize anında %20 İndirim uygulandı!');
+        }
+    </script>
+</body>
+</html>

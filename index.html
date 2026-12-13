@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>blokpazar | Kurumsal Satıcı Dashboard ERP</title>
+        <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Plus Jakarta Sans', sans-serif; }
+        .kpi-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:15px; margin-bottom:20px; }
+        .kpi-card { background:linear-gradient(145deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.95) 100%); border:1px solid #334155; padding:16px; border-radius:12px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 4px 15px rgba(0,0,0,0.2); }
+        .kpi-title { font-size:11px; color:#94a3b8; font-weight:700; text-transform:uppercase; margin-bottom:6px; }
+        .kpi-val { font-size:20px; font-weight:800; color:white; }
+        @media (max-width: 768px) { .kpi-grid { grid-template-columns:repeat(2, 1fr); } }
+        body { background:#0a0f24; color:#e2e8f0; padding:20px; }
+        header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; padding-bottom:15px; margin-bottom:25px; }
+        h1 { color:#ff6b35; font-size:26px; font-weight:800; text-transform:uppercase; }
+        h1 span { color:#ffffff; font-size:14px; font-weight:400; margin-left:8px; opacity:0.7; }
+        h2 { font-size:14px; margin-bottom:12px; color:#ff6b35; border-left:4px solid #ff6b35; padding-left:8px; font-weight:700; }
+        .grid-2 { display:grid; grid-template-columns:1fr 1.6fr; gap:20px; }
+        .grid-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .card { background:rgba(30, 41, 59, 0.4); padding:20px; border-radius:12px; margin-bottom:15px; border:1px solid rgba(255,255,255,0.05); }
+        .form-group { margin-bottom:8px; }
+        label { display:block; margin-bottom:3px; color:#94a3b8; font-size:11px; font-weight:700; text-transform:uppercase; }
+        input, select { width:100%; padding:8px; background:#0f172a; border:1px solid #334155; color:white; border-radius:6px; font-size:12px; }
+        button { width:100%; padding:10px; background:#ff6b35; border:none; color:white; font-weight:bold; cursor:pointer; border-radius:6px; font-size:12px; text-transform:uppercase; }
+        table { width:100%; border-collapse:collapse; text-align:left; margin-top:8px; }
+        th, td { padding:10px; border-bottom:1px solid #334155; font-size:11px; }
+        th { background:#0f172a; color:#94a3b8; text-transform:uppercase; font-size:10px; }
+        .status { padding:2px 6px; border-radius:20px; font-size:9px; font-weight:bold; background:#10b981; color:#0a0f24; }
+        .hidden { display:none; }
+        .chart-container { display:flex; align-items:flex-end; gap:20px; height:120px; margin-top:15px; padding-top:20px; border-bottom:2px solid #334155; }
+        .chart-bar { flex:1; background:#ff6b35; position:relative; border-radius:4px 4px 0 0; height:0; transition:0.5s; }
+        .chart-bar.blue { background:#3b82f6; } .chart-bar.green { background:#10b981; } .chart-bar.yellow { background:#eab308; }
+        .chart-label { position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:bold; color:white; }
+        .geo-row { margin-bottom:10px; }
+        .geo-bar-bg { width:100%; height:8px; background:#0f172a; border-radius:4px; margin-top:4px; overflow:hidden; }
+        .geo-bar-fill { height:100%; background:#ff6b35; width:0%; }
+        .global-select { padding:4px 8px; font-size:11px; font-weight:bold; background:#1e293b; border:1px solid #334155; color:white; border-radius:20px; width:auto; cursor:pointer; }
+        .pitch-metric { font-size:16px; font-weight:800; color:#ff6b35; margin-bottom:4px; }
+        #invoice-print-area { background:#0f172a; border:1px dashed #334155; padding:15px; border-radius:8px; font-size:11px; margin-top:15px; font-family:monospace; white-space:pre-wrap; }
+            @media (max-width: 768px) {
+            .grid-2, .grid-inputs { grid-template-columns: 1fr; }
+            header { flex-direction: column; gap: 10px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>blokpazar <span>Merchant Hub</span></h1>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <select class="global-select" id="langSelect" onchange="switchLanguage()"><option value="tr">🇹🇷 TR</option><option value="en">🇺🇸 EN</option></select>
+            <select class="global-select" id="currencySelect" onchange="switchCurrency()"><option value="TRY">blTRY (TL)</option><option value="USD">USD ($)</option></select>
+            <div style="background:#ff6b35;padding:8px 14px;border-radius:30px;font-weight:bold;font-size:13px;" id="topSellerBadge">Mağaza: Kilitli</div>
+        <a href="buyer.html" style="background:#3b82f6; color:white; padding:8px 14px; border-radius:30px; font-weight:bold; font-size:12px; text-decoration:none;">🛍️ Alıcı Vitrinine Geç</a>
+        </div>
+    </header>
+    <div id="kayit-view" class="card" style="max-width:450px;margin:40px auto;text-align:center;padding:35px;">
+        <div style="font-size:40px;margin-bottom:15px;">🔐</div>
+        <h2 id="lbl-login-title">Merkeziyetsiz Şifresiz Giriş Kalkanı</h2>
+        <div class="form-group" style="text-align:left;"><label id="lbl-shop-unvan">Mağaza Giriş Unvanı</label><input type="text" id="sShopName" value="TeknoDükkan"></div>
+        <button id="btn-login" onclick="handleSellerBiometricLogin()" style="background:#10b981;color:#0a0f24;">☝️ TouchID / FaceID Giriş Yap</button>
+    </div>
+
+    <div id="satici-view" class="hidden">
+        <!-- 📊 4'LÜ KPI PERFORMANS ÖZET KARTLARI -->
+        <div class="kpi-grid">
+            <div class="kpi-card" style="border-left:4px solid #ff6b35;">
+                <div class="kpi-title">📦 Aktif Ürün Çeşidi</div>
+                <div class="kpi-val" id="kpi-prod-count">0</div>
+            </div>
+            <div class="kpi-card" style="border-left:4px solid #3b82f6;">
+                <div class="kpi-title">🧾 Toplam Sipariş</div>
+                <div class="kpi-val" id="kpi-order-count">0</div>
+            </div>
+            <div class="kpi-card" style="border-left:4px solid #eab308;">
+                <div class="kpi-title">⏳ Kargo Havuzu (Bloke)</div>
+                <div class="kpi-val" style="color:#eab308;" id="kpi-pending-val">0 blTRY</div>
+            </div>
+            <div class="kpi-card" style="border-left:4px solid #10b981;">
+                <div class="kpi-title">💰 Net Çekilebilir Bakiye</div>
+                <div class="kpi-val" style="color:#10b981;" id="kpi-avail-val">0 blTRY</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+        <div>
+            <div class="card">
+                <h2 id="formTitle">Yeni Ürün Ekleme (IPFS Korumalı)</h2>
+                <div class="grid-inputs">
+                    <div class="form-group"><label id="lbl-pname">Ürün Adı</label><input type="text" id="pName" value="Akıllı Saat Pro X"></div>
+                    <div class="form-group"><label id="lbl-pbarcode">Barkod</label><input type="text" id="pBarcode" value="8691234567890"></div>
+                </div>
+                <div class="grid-inputs">
+                    <div class="form-group"><label id="lbl-pprice">Fiyat</label><input type="number" id="pPrice" value="1200"></div>
+                    <div class="form-group"><label id="lbl-pstock">Stok</label><input type="number" id="pStock" value="50"></div>
+                </div>
+                <div class="grid-inputs">
+                    <div class="form-group"><label>Kategori</label><select id="pCategory"><option value="⌚ Elektronik">⌚ Elektronik</option><option value="👕 Giyim">👕 Giyim</option></select></div>
+                    <div class="form-group"><label>Görsel (Sıkıştırmalı)</label><input type="file" id="pImgFile" accept="image/*" style="padding:4px;font-size:11px;"></div>
+                </div>
+                <button onclick="handleCreateOrUpdateProduct()">Ürünü Envantere İşle</button>
+            </div>
+
+            <div class="card" style="border: 1px solid rgba(59, 130, 246, 0.4);">
+                <h2 id="lbl-pitch-title" style="color:#3b82f6; border-left-color:#3b82f6;">🚀 Seed Round Pitch Deck</h2>
+                <div style="display:flex; gap:10px; margin-bottom:12px; text-align:center;">
+                    <div style="background:#0f172a; padding:8px; border-radius:6px; flex:1;"><div class="pitch-metric">$2.50M</div><small style="font-size:10px; color:#94a3b8;" id="lbl-pm1">Hedef Fon</small></div>
+                    <div style="background:#0f172a; padding:8px; border-radius:6px; flex:1;"><div class="pitch-metric" style="color:#10b981;">$18.50M</div><small style="font-size:10px; color:#94a3b8;" id="lbl-pm2">Değerleme</small></div>
+                </div>
+                <div class="geo-row"><div style="display:flex;justify-content:space-between;font-size:11px;"><span id="lbl-f1">🛠️ Ar-Ge & Cloud (%40)</span><b>$1,000,000</b></div><div class="geo-bar-bg"><div class="geo-bar-fill" style="width:40%; background:#3b82f6;"></div></div></div>
+                <div class="geo-row"><div style="display:flex;justify-content:space-between;font-size:11px;"><span id="lbl-f2">📢 Pazarlama (%35)</span><b>$875,000</b></div><div class="geo-bar-bg"><div class="geo-bar-fill" style="width:35%; background:#ff6b35;"></div></div></div>
+            </div>
+        </div>
+        <div>
+            <div class="card">
+                <h2 id="lbl-perf-title">Mağaza Performans ve Cari Analiz</h2>
+                <div style="display:flex;gap:10px;margin-bottom:10px;">
+                    <div style="background:#0f172a;padding:8px;border-radius:6px;flex:1;text-align:center;font-weight:bold;color:#10b981;"><span id="lbl-score">Mağaza Puanı</span>: 100</div>
+                    <div style="background:#0f172a;padding:8px;border-radius:6px;flex:1;text-align:center;font-weight:bold;color:#3b82f6;"><span id="lbl-net">Net Çekilebilir</span>: <span id="finAvail">0</span></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-bar green" id="bar-avail"><div class="chart-label" id="lbl-avail">0</div></div>
+                    <div class="chart-bar blue" id="bar-locked"><div class="chart-label" id="lbl-locked">0</div></div>
+                    <div class="chart-bar yellow" id="bar-pending"><div class="chart-label" id="lbl-pending">0</div></div>
+                </div>
+            </div>
+
+            <div id="invoice-preview-card" class="card hidden" style="border: 1px dashed #ff6b35;">
+                <h2>🧾 GİB E-Fatura Önizleme</h2>
+                <div id="invoice-print-area"></div>
+                <button onclick="window.print()" style="margin-top:10px; background:#10b981; color:#0a0f24;">🖨️ PDF Faturayı Yazdır</button>
+            </div>
+            <div class="card" style="border: 1px solid rgba(16, 185, 129, 0.4); background:rgba(16, 185, 129, 0.05);">
+                <h2 style="color:#10b981; border-left-color:#10b981;">💰 Platform Gelir Kasası & Güvenli Erken Çekim</h2>
+                <div style="display:flex; gap:10px; margin-bottom:12px; text-align:center;">
+                    <div style="background:#0f172a; padding:8px; border-radius:6px; flex:1;">
+                        <div style="font-size:15px; font-weight:800; color:#10b981;" id="platformRevenueText">0 blTRY</div>
+                        <small style="font-size:10px; color:#94a3b8;">blokpazar Net Kazancı</small>
+                    </div>
+                    <div style="background:#0f172a; padding:8px; border-radius:6px; flex:1;">
+                        <div style="font-size:15px; font-weight:800; color:#eab308;" id="reserveAmountText">0 blTRY</div>
+                        <small style="font-size:10px; color:#94a3b8;">%30 İade Teminatı (Kilitli)</small>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button onclick="buyAdPackage()" style="background:#3b82f6; font-size:11px;">📢 Vitrin Reklamı Al (500 TL)</button>
+                    <button onclick="requestEarlyPayout()" style="background:#10b981; color:#0a0f24; font-size:11px;">⚡ %70 Erken Çek (%2 Kesinti)</button>
+                </div>
+            </div>
+
+            <div class="card"><h2 id="lbl-stock-title">📦 Aktif Mağaza Envanteri</h2><table><thead><tr><th id="lbl-th1">Görsel / Kat.</th><th id="lbl-th2">Barkod</th><th id="lbl-th3">Ürün</th><th id="lbl-th4">Fiyat</th><th id="lbl-th5">Stok</th><th>İşlem</th></tr></thead><tbody id="merchantStockBody"></tbody></table></div>
+            <div class="card"><h2 id="lbl-orders-title">🧾 Sipariş Takip Masası</h2><table><thead><tr><th id="lbl-th7">Sipariş</th><th id="lbl-th8">Tutar</th><th id="lbl-th9">Durum</th><th id="lbl-th10">Fatura</th></tr></thead><tbody id="merchantOrderBody"></tbody></table></div>
+        </div>
+    </div>
+        </div>
+    <script>
+        let products = []; let orders = []; let fin = {avail:0,locked:0,pending:0};
+                let platformRevenue = parseFloat(localStorage.getItem('bp_platform_rev')) || 0;
+
+        function buyAdPackage() {
+            const adPrice = 500;
+            platformRevenue += adPrice;
+            localStorage.setItem('bp_platform_rev', platformRevenue);
+            renderAll();
+            alert('Vitrin Reklam Paketi (500 TL) satın alındı! Tutar doğrudan blokpazar Gelir Kasasına aktarıldı.');
+        }
+
+        function requestEarlyPayout() {
+            if (fin.pending <= 0) {
+                alert('Kargo havuzunda erken çekilebilecek bekleyen bakiyeniz bulunmuyor.');
+                return;
+            }
+            const withdrawableLimit = fin.pending * 0.70;
+            const reserveKeep = fin.pending * 0.30;
+            const fee = withdrawableLimit * 0.02;
+            const netToSeller = withdrawableLimit - fee;
+
+            fin.avail += netToSeller;
+            fin.locked += reserveKeep;
+            fin.pending = 0;
+            platformRevenue += fee;
+
+            localStorage.setItem('bp_fin', JSON.stringify(fin));
+            localStorage.setItem('bp_platform_rev', platformRevenue);
+            renderAll();
+            alert(`Güvenli Erken Çekim Tamamlandı!\n\nSatıcıya Aktarılan (%70 - %2 Kesinti): ${formatVal(netToSeller)}\nİade Teminatı Olarak Kilitlenen (%30): ${formatVal(reserveKeep)}\nblokpazar Hizmet Geliri (%2): ${formatVal(fee)}`);
+        }
+        let currentLang = 'tr'; let currentCurrency = 'TRY'; const exchangeRate = 34.20;
+        let compressedImgBase64 = "";
+
+        const dictionary = {
+            tr: { loginT:"Merkeziyetsiz Şifresiz Giriş Kalkanı", unvan:"Mağaza Giriş Unvanı", formT:"Yeni Ürün Ekleme (IPFS Korumalı)", pname:"Ürün Adı", pbarcode:"Barkod", pprice:"Fiyat", pstock:"Stok", perfT:"Mağaza Performans ve Cari Analiz", score:"Mağaza Puanı", net:"Net Çekilebilir", stockT:"📦 Aktif Mağaza Envanteri", ordersT:"🧾 Sipariş Takip Masası", th1:"Görsel / Kat.", th2:"Barkod", th3:"Ürün", th4:"Fiyat", th5:"Stok", th7:"Sipariş", th8:"Tutar", th9:"Durum", th10:"Fatura", pitchT:"🚀 Seed Round Pitch Deck", pm1:"Hedef Fon", pm2:"Değerleme", f1:"🛠️ Ar-Ge & Cloud (%40)", f2:"📢 Pazarlama (%35)" },
+            en: { loginT:"Decentralized Biometric Login", unvan:"Merchant Corporate Title", formT:"Add New Product (IPFS Secure)", pname:"Product Title", pbarcode:"Barcode", pprice:"Price", pstock:"Stock", perfT:"Store Ledger & Analytics", score:"Store Rating", net:"Withdrawable Net", stockT:"📦 Live Inventory Stock", ordersT:"🧾 Order Clearing Table", th1:"Media / Cat.", th2:"Barcode", th3:"Product", th4:"Price", th5:"Stock", th7:"Order ID", th8:"Amount", th9:"Status", th10:"Tax File", pitchT:"🚀 Seed Round Pitch Deck", pm1:"Target Seed", pm2:"Valuation", f1:"🛠️ R&D & Cloud (%40)", f2:"📢 Marketing (%35)" }
+        };
+
+        window.onload = function() {
+            if(localStorage.getItem('bp_products')) products = JSON.parse(localStorage.getItem('bp_products'));
+            if(localStorage.getItem('bp_orders')) orders = JSON.parse(localStorage.getItem('bp_orders'));
+            if(localStorage.getItem('bp_fin')) fin = JSON.parse(localStorage.getItem('bp_fin'));
+            if(sessionStorage.getItem('seller_logged')) {
+                document.getElementById('kayit-view').classList.add('hidden');
+                document.getElementById('satici-view').classList.remove('hidden');
+                document.getElementById('topSellerBadge').innerText = "Mağaza: " + (localStorage.getItem('bp_shopname') || "TeknoDükkan");
+            }
+            renderAll();
+            window.addEventListener('storage', function() {
+                products = JSON.parse(localStorage.getItem('bp_products')) || [];
+                orders = JSON.parse(localStorage.getItem('bp_orders')) || [];
+                fin = JSON.parse(localStorage.getItem('bp_fin')) || {avail:0,locked:0,pending:0};
+                renderAll();
+            });
+        };
+
+        document.getElementById('pImgFile').addEventListener('change', function(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas'); const MAX_SIZE = 200;
+                    let w = img.width; let h = img.height;
+                    if (w > h) { if (w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; } } 
+                    else { if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; } }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    compressedImgBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+        function switchLanguage() {
+            currentLang = document.getElementById('langSelect').value; const t = dictionary[currentLang];
+            document.getElementById('lbl-login-title').innerText = t.loginT; document.getElementById('lbl-shop-unvan').innerText = t.unvan;
+            document.getElementById('formTitle').innerText = t.formT; document.getElementById('lbl-pname').innerText = t.pname;
+            document.getElementById('lbl-pbarcode').innerText = t.pbarcode; document.getElementById('lbl-pprice').innerText = t.pprice;
+            document.getElementById('lbl-pstock').innerText = t.pstock; document.getElementById('lbl-perf-title').innerText = t.perfT;
+            document.getElementById('lbl-score').innerText = t.score; document.getElementById('lbl-net').innerText = t.net;
+            document.getElementById('lbl-stock-title').innerText = t.stockT; document.getElementById('lbl-orders-title').innerText = t.ordersT;
+            document.getElementById('lbl-th1').innerText = t.th1; document.getElementById('lbl-th2').innerText = t.th2;
+            document.getElementById('lbl-th3').innerText = t.th3; document.getElementById('lbl-th4').innerText = t.th4;
+            document.getElementById('lbl-th5').innerText = t.th5; document.getElementById('lbl-th7').innerText = t.th7;
+            document.getElementById('lbl-th8').innerText = t.th8; document.getElementById('lbl-th9').innerText = t.th9;
+            document.getElementById('lbl-th10').innerText = t.th10; document.getElementById('lbl-pitch-title').innerText = t.pitchT;
+            document.getElementById('lbl-pm1').innerText = t.pm1; document.getElementById('lbl-pm2').innerText = t.pm2;
+            document.getElementById('lbl-f1').innerText = t.f1; document.getElementById('lbl-f2').innerText = t.f2; renderAll();
+        }
+
+        function switchCurrency() { currentCurrency = document.getElementById('currencySelect').value; renderAll(); }
+        function formatVal(v) { if(currentCurrency === 'USD') return "$" + (v / exchangeRate).toFixed(2); return v + " blTRY"; }
+
+        function handleSellerBiometricLogin() {
+            const name = document.getElementById('sShopName').value; if(!name) return;
+            sessionStorage.setItem('seller_logged', 'true'); localStorage.setItem('bp_shopname', name);
+            document.getElementById('topSellerBadge').innerText = "Mağaza: " + name;
+            document.getElementById('kayit-view').classList.add('hidden');
+            document.getElementById('satici-view').classList.remove('hidden');
+            renderAll();
+        }
+
+        function handleCreateOrUpdateProduct() {
+            const n = document.getElementById('pName').value; const b = document.getElementById('pBarcode').value;
+            const p = document.getElementById('pPrice').value; const s = document.getElementById('pStock').value;
+            const cat = document.getElementById('pCategory').value; if(!n || !p || !s) return;
+            products.push({id:Date.now(), name:n, barcode:b, price:parseInt(p), stock:parseInt(s), category:cat, image:compressedImgBase64, status:'active'});
+            localStorage.setItem('bp_products', JSON.stringify(products));
+            compressedImgBase64 = ""; document.getElementById('pImgFile').value = "";
+            renderAll(); alert('Ürün ve Görsel Envantere İşlendi!');
+        }
+
+        function generateInvoice(orderId) {
+            const order = orders.find(o => o.id === orderId); if(!order) return;
+            document.getElementById('invoice-preview-card').classList.remove('hidden');
+            const taxAmount = order.amount * 0.20; const baseAmount = order.amount - taxAmount;
+            document.getElementById('invoice-print-area').innerText = 
+`==================================================
+        T.C. HAZİNE VE MALİYE BAKANLIĞI
+          GELİR İDARESİ BAŞKANLIĞI
+                 E-FATURA
+==================================================
+Fatura No  : GIB2026${Math.floor(Math.random() * 90000) + 10000}
+Tarih      : 02.12.2026
+SATICI     : ${localStorage.getItem('bp_shopname') || 'TeknoDükkan'}
+ALICI      : Tüketici - TCKN: 12345678901
+--------------------------------------------------
+ÜRÜN       : ${order.productName} (1 Adet)
+KDV MATRAHI: ${formatVal(baseAmount)}
+TOPLAM KDV : ${formatVal(taxAmount)}
+GENEL TOPLAM: ${formatVal(order.amount)}
+==================================================`;
+        }
+
+        function renderAll() {
+            const tbody = document.getElementById('merchantStockBody'); tbody.innerHTML = '';
+            if(products.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Depo Boş.</td></tr>'; }
+            products.forEach((p, idx) => {
+                let thumb = p.image ? `<img src="${p.image}" style="width:30px;height:30px;object-fit:contain;border-radius:4px;vertical-align:middle;margin-right:5px;">` : '';
+                tbody.innerHTML += `<tr>
+                    <td>${thumb}${p.category || 'Genel'}</td>
+                    <td><code>${p.barcode}</code></td>
+                    <td><b>${p.name}</b></td>
+                    <td><b>${formatVal(p.price)}</b></td>
+                    <td><b>${p.stock} Adet</b></td>
+                    <td style="white-space:nowrap;">
+                        <button onclick="editProduct(${idx})" style="width:auto; padding:3px 6px; font-size:10px; background:#3b82f6; margin-right:3px;">✏️</button>
+                        <button onclick="deleteProduct(${idx})" style="width:auto; padding:3px 6px; font-size:10px; background:#ef4444;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            const otbody = document.getElementById('merchantOrderBody'); otbody.innerHTML = '';
+            let tot = fin.avail + fin.locked + fin.pending; let max = Math.max(tot, 100);
+            document.getElementById('lbl-avail').innerText = formatVal(fin.avail); document.getElementById('lbl-locked').innerText = formatVal(fin.locked); document.getElementById('lbl-pending').innerText = formatVal(fin.pending);
+            document.getElementById('bar-avail').style.height = (fin.avail/max*100) + "%"; document.getElementById('bar-locked').style.height = (fin.locked/max*100) + "%"; document.getElementById('bar-pending').style.height = (fin.pending/max*100) + "%";
+            document.getElementById('finAvail').innerText = formatVal(fin.avail);
+                        document.getElementById('kpi-prod-count').innerText = products.length + " Adet";
+            document.getElementById('kpi-order-count').innerText = orders.length + " Sipariş";
+            document.getElementById('kpi-pending-val').innerText = formatVal(fin.pending);
+            document.getElementById('kpi-avail-val').innerText = formatVal(fin.avail);
+                        document.getElementById('platformRevenueText').innerText = formatVal(platformRevenue);
+            document.getElementById('reserveAmountText').innerText = formatVal(fin.locked);
+            if(orders.length === 0) { otbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Sipariş Yok.</td></tr>'; return; }
+            orders.forEach(o => {
+                let isRefund = o.status.includes('İade');
+                let badgeStyle = isRefund ? 'background:#ef4444; color:white;' : '';
+                let invoiceBtn = isRefund ? '<span style="color:#ef4444; font-size:10px;">İptal / Teminattan Düştü</span>' : `<button onclick="generateInvoice(${o.id})" style="padding:3px 6px; font-size:10px; background:#3b82f6; width:auto;">📄 Fatura Kes</button>`;
+                otbody.innerHTML += `<tr><td>#S-${Math.floor(o.id/100000000)}</td><td><b>${formatVal(o.amount)}</b></td><td><span class="status" style="${badgeStyle}">${o.status}</span></td><td>${invoiceBtn}</td></tr>`;
+            });
+
+        }
+    </script>
+</body>
+</html>
